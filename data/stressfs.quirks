@@ -307,3 +307,47 @@ because Placeholder kept deliberately, and deliberately UNMATCHABLE, to
         gap M3 guessed at (no evaluable key at all) no longer does.
 action  skip pfs3-placeholder-never-matches
 status  suspected
+
+# --- reproduced by stressfs against Phoenix (unnamed-fs) under Copperline -
+# Both entries below were reproduced on 2026-11-04 with
+# ci/copperline-stressfs-test.sh in the sibling unnamed-fs repo (headless,
+# real AmigaOS 3.2 + Kickstart timing, a fresh phx-mkfs'd Phoenix volume),
+# handler "$VER: PhoenixFileSystem 0.1 (22.10.2026)". Both are on the
+# proposal's "Documented quirks checked explicitly" list and are the SAME
+# two behaviours already confirmed against FFS above -- Phoenix shares
+# them, for its own, independently-argued reasons (see unnamed-fs's
+# handler/src/fswrite.h's own doc comments on phx_fswrite_set_file_size()
+# and the ACTION_LOCATE_OBJECT exclusive-root handling), not by copying
+# FFS's implementation.
+
+quirk   phoenix-set-file-size-returns-size
+match   name=PhoenixFileSystem
+because ACTION_SET_FILE_SIZE is documented to return DOSTRUE/DOSFALSE in
+        dp_Res1; Phoenix returns the file's NEW SIZE there instead (the
+        same choice FFS makes, confirmed deliberate here too: argued at
+        length in unnamed-fs's handler/src/fswrite.h doc comment on
+        phx_fswrite_set_file_size(), and independently confirmed against
+        real AmigaOS 3.2 via ci/copperline-handler-test.sh's own probe,
+        which calls the real SetFileSize(fh, 0, OFFSET_BEGINNING) and
+        observes the new-size return). dp_Res1 is '*' for the same
+        reason the FFS entry's is: the value is a file size that depends
+        on the fixture; dp_Res2 pinned to 0 keeps a real failure out of
+        this entry's scope.
+action  expect-deviation set-file-size-grow */0
+action  expect-deviation set-file-size-truncate */0
+status  confirmed
+
+quirk   phoenix-exclusive-root-lock-granted
+match   name=PhoenixFileSystem
+because Same finding as FFS's ffs-exclusive-root-lock-granted above,
+        reproduced directly against Phoenix: an exclusive
+        ACTION_LOCATE_OBJECT on the root grants a real lock (dp_Res2 = 0)
+        instead of being refused. This is a documented quirk CHECK, not
+        a violated MUST (the manual's own footnote on this says only
+        that an exclusive lock on the root "is probably not very
+        exclusive", given the ZERO lock already names it, and merely
+        suggests refusing it) -- Phoenix has made the same choice FFS
+        did, not failed to implement something required. dp_Res1 is '*'
+        (a lock pointer); dp_Res2 pinned to 0.
+action  expect-deviation locate-exclusive-root */0
+status  confirmed
