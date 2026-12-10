@@ -138,6 +138,90 @@ included, so a quirk-covered deviation shows up as the raw finding.
 
 **Behaviour.** NEW finding, not present against FFS 47.4: ACTION_END (the packet dos.library's Close() sends) is documented to return DOSTRUE/DOSFALSE in dp_Res1; FFS V40 instead returns 32 there, with dp_Res2 = 0, both for a file opened for output (ACTION_FINDOUTPUT) and one opened for input (ACTION_FINDINPUT). 32 is neither DOSTRUE (-1) nor a documented AmigaDOS error code, and it is not simply the fixture's byte count (the output fixture is 15 bytes, later grown to 20 and truncated to 5 by the SET_FILE_SIZE tests above; the input fixture, probe.txt, is a separate small file) -- it does not correlate with the ACTION_END packet number either (32 is not ACTION_END's own `dp_Type`). stressfs has not determined what 32 actually encodes; it is recorded here as observed fact, not explained. dos.library's Close() (RKRM "Input and Output") reports success based on this same dp_Res1 the same way it treats every other packet's DOSTRUE, so a close() caller relying on the wrapper sees ordinary success either way -- again the packet/wrapper-twin split the proposal calls for is what surfaces this at all. dp_Res1 is pinned to '*' (the value is a fixed constant here, 32, but pinning it narrowly risks the entry going stale if a different fixture size ever changes whatever 32 actually represents); dp_Res2 pinned to 0 keeps a real failure out of this entry's scope.
 
+### `phoenix-set-file-size-returns-size`
+
+| Field | Value |
+| --- | --- |
+| Handler | PhoenixFileSystem |
+| Version | (any version) |
+| Test / packet | `set-file-size-grow`, `set-file-size-truncate` |
+| Confidence | `confirmed` |
+| What stressfs does | `set-file-size-grow`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`); `set-file-size-truncate`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
+
+**Behaviour.** ACTION_SET_FILE_SIZE is documented to return DOSTRUE/DOSFALSE in dp_Res1; Phoenix returns the file's NEW SIZE there instead (the same choice FFS makes, confirmed deliberate here too: argued at length in unnamed-fs's handler/src/fswrite.h doc comment on phx_fswrite_set_file_size(), and independently confirmed against real AmigaOS 3.2 via ci/copperline-handler-test.sh's own probe, which calls the real SetFileSize(fh, 0, OFFSET_BEGINNING) and observes the new-size return). dp_Res1 is '*' for the same reason the FFS entry's is: the value is a file size that depends on the fixture; dp_Res2 pinned to 0 keeps a real failure out of this entry's scope.
+
+### `phoenix-exclusive-root-lock-granted`
+
+| Field | Value |
+| --- | --- |
+| Handler | PhoenixFileSystem |
+| Version | (any version) |
+| Test / packet | `locate-exclusive-root` |
+| Confidence | `confirmed` |
+| What stressfs does | `locate-exclusive-root`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
+
+**Behaviour.** Same finding as FFS's ffs-exclusive-root-lock-granted above, reproduced directly against Phoenix: an exclusive ACTION_LOCATE_OBJECT on the root grants a real lock (dp_Res2 = 0) instead of being refused. This is a documented quirk CHECK, not a violated MUST (the manual's own footnote on this says only that an exclusive lock on the root "is probably not very exclusive", given the ZERO lock already names it, and merely suggests refusing it) -- Phoenix has made the same choice FFS did, not failed to implement something required. dp_Res1 is '*' (a lock pointer); dp_Res2 pinned to 0.
+
+### `pfs3-nil-action-not-known`
+
+| Field | Value |
+| --- | --- |
+| Handler | Professional-File-System-III |
+| Version | (any version) |
+| Test / packet | `baseline-nil` |
+| Confidence | `confirmed` |
+| What stressfs does | `baseline-nil`: reported as `deviation` only when the handler returns dp_Res1=0, dp_Res2=209 (any other failure stays a `fail`) |
+
+**Behaviour.** Same finding as ffs-nil-action-not-known: ACTION_NIL returns DOSFALSE with dp_Res2 = ERROR_ACTION_NOT_KNOWN (209).
+
+### `pfs3-exclusive-root-lock-granted`
+
+| Field | Value |
+| --- | --- |
+| Handler | Professional-File-System-III |
+| Version | (any version) |
+| Test / packet | `locate-exclusive-root` |
+| Confidence | `confirmed` |
+| What stressfs does | `locate-exclusive-root`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
+
+**Behaviour.** Same finding as ffs-exclusive-root-lock-granted: an exclusive ACTION_LOCATE_OBJECT on the root grants a real lock (dp_Res2 = 0) instead of being refused.
+
+### `pfs3-set-file-size-returns-size`
+
+| Field | Value |
+| --- | --- |
+| Handler | Professional-File-System-III |
+| Version | (any version) |
+| Test / packet | `set-file-size-grow`, `set-file-size-truncate` |
+| Confidence | `confirmed` |
+| What stressfs does | `set-file-size-grow`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`); `set-file-size-truncate`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
+
+**Behaviour.** Same finding as ffs-set-file-size-returns-size: ACTION_SET_FILE_SIZE returns the new file size in dp_Res1 (20 after growing the 15-byte fixture by 5, 5 after truncating it back) rather than DOSTRUE.
+
+### `pfs3-same-lock-returns-1`
+
+| Field | Value |
+| --- | --- |
+| Handler | Professional-File-System-III |
+| Version | (any version) |
+| Test / packet | `same-lock` |
+| Confidence | `confirmed` |
+| What stressfs does | `same-lock`: reported as `deviation` only when the handler returns dp_Res1=1, dp_Res2=0 (any other failure stays a `fail`) |
+
+**Behaviour.** PFS3-specific, unlike FFS (which returns DOSTRUE). dd_SameLock() in the pfs3aio source (dd_funcs.c) returns 1 for two locks on the same object and 0 for the same volume, defined as H_LOCK_SAME and H_LOCK_SAME_VOLUME under the comment "Somehow a filehandler should send opposite values". The conform table expects DOSTRUE, so the dir-lock-vs-duplicate check fails. Whether dos.library's own SameLock() still gives callers the right answer on PFS3 is NOT tested yet: there is no wrapper twin for this test.
+
+### `pfs3-success-leaves-res2-stale`
+
+| Field | Value |
+| --- | --- |
+| Handler | Professional-File-System-III |
+| Version | (any version) |
+| Test / packet | `rename-object` |
+| Confidence | `confirmed` |
+| What stressfs does | `rename-object`: reported as `deviation` only when the handler returns dp_Res1=-1, dp_Res2=any (any other failure stays a `fail`) |
+
+**Behaviour.** ACTION_RENAME_OBJECT succeeds (dp_Res1 = DOSTRUE, and the next test's Rename() wrapper confirms the file moved) but dp_Res2 is not cleared: it still holds ERROR_OBJECT_NOT_FOUND (205) from the preceding "locate-not-found" test. A caller reading IoErr() after a successful packet sees stale rubbish, as with ffs-is-filesystem-res2-garbage. dp_Res1 is pinned to DOSTRUE so a real failure is not covered.
+
 ## reported
 
 ### `ffs-v40-flush-acks-early`

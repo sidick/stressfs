@@ -47,7 +47,7 @@ line for line. All six are triaged:
   test. Same class as `ffs-is-filesystem-res2-garbage`.
 
 Matching is by `name=Professional-File-System-III`, not `dostype=`: the volume's DosList
-DiskType is the rootblock's `PFS\1`/`PFS\2`, the partition DosType is `PFS\3`, and
+DiskType is the rootblock's `PFS\1` (observed), the partition DosType is `PFS\3`, and
 `ACTION_INFO` reports `DOS\3` on purpose (the "disktype=0x444f5303" in the run identity
 line). So the volume is a real PFS3 volume; the `DOS\3` is a compatibility answer.
 

@@ -360,7 +360,7 @@ status  confirmed
 # in the beta. Reports: ci/m5/reports/pfs3-aio-19.2/ and pfs3-aio-26.0/.
 # Matched by name=Professional-File-System-III (first token of $VER). Not by
 # `dostype=`: that reads the volume's DosList DiskType, which pfs3aio sets
-# from the rootblock (PFS\1 or PFS\2, volume.c), while the partition's own
+# from the rootblock (observed PFS\1, volume.c), while the partition's own
 # DosType is PFS\3 and ACTION_INFO deliberately reports DOS\3 (dd_funcs.c,
 # so C:Info and Workbench accept the volume). The "disktype=0x444f5303" in the
 # run identity line is that ACTION_INFO value, not the on-disk format.
