@@ -1,43 +1,60 @@
 #!/usr/bin/env bash
 # ci/m5/build-pfs3-aio-hdf.sh
 #
-# M5: builds a PFS3-AIO test HDF with amitools (rdbtool), embedding the
-# real pfs3aio handler via `fsadd`. Kept and documented even though it
-# does NOT currently produce a bootable PFS3 volume under Copperline --
-# see ci/m5/pfs3-aio-status.md for the full story (the partition mounts
-# as an IDE device but pfs3aio's own disk-presence check refuses it,
-# isolated to be PFS3-specific and not a general Copperline IDE gap).
-# Kept in `ci/` anyway because "scripted boot environments checked into
-# ci/" is what M5 asks for even for a tier that is not yet working, and
-# because this script is exactly what the next person debugging the
-# PFS3 gap should start from.
-#
-# Needs ~/amifuse/pfs3aio (a real loadseg()ble pfs3aio handler binary;
-# see ~/src/amiga-files/Filesystems/pfs3aio-3.1.lha for the original
-# archive). amibake has no PFS3 recipe (see ci/m5/pfs3-aio-status.md),
-# so this is the amitools fallback the task brief allows.
+# M5: builds a formatted PFS3-AIO test HDF. Recipe adopted from sqlite's
+# research/phase0/fs-matrix.sh, which is known to mount PFS3 under Copperline:
+#   - an RDB with room for the handler (rdb_cyls=12), the handler embedded via fsadd
+#   - a NON-bootable partition, DosType 0x50465303
+#   - run under the Kickstart 3.1 (40.68) A1200 ROM, not 3.2.2 (see pfs3-aio-status.md)
+#   - formatted on the Amiga (amitools cannot write a PFS3 root block), by pfs-format.c, which
+#     answers pfsformat's "Press enter" prompt from yes.txt
 #
 # Usage:
-#   ci/m5/build-pfs3-aio-hdf.sh /path/to/pfs3-aio.hdf [pfs3aio-binary] [size]
+#   ci/m5/build-pfs3-aio-hdf.sh OUT.hdf PFS3AIO_DIR ROM [volume-name]
+#     PFS3AIO_DIR  the extracted pfs3aio distribution (holds pfs3aio and pfsformat)
+#     ROM          the Kickstart 3.1 A1200 ROM
+# Env: TOOLCHAIN (default /opt/m68k-amigaos-gcc-16.2), SIZE (default 32Mi),
+#      HANDLER (default $PFS3AIO_DIR/pfs3aio) and HANDLER_VERSION (default 26.0) to embed another
+#      pfs3aio build; PFSFORMAT (default $PFS3AIO_DIR/pfsformat)
 set -eu
 
-OUT="${1:?usage: build-pfs3-aio-hdf.sh OUT.hdf [pfs3aio-binary] [size]}"
-HANDLER="${2:-$HOME/amifuse/pfs3aio}"
-SIZE="${3:-20Mi}"
+OUT="${1:?usage: build-pfs3-aio-hdf.sh OUT.hdf PFS3AIO_DIR ROM [volume-name]}"
+DIST="${2:?PFS3AIO_DIR}"
+ROM="${3:?ROM}"
+NAME="${4:-Work}"
+SIZE="${SIZE:-32Mi}"
+HANDLER="${HANDLER:-$DIST/pfs3aio}"
+HANDLER_VERSION="${HANDLER_VERSION:-26.0}"
+PFSFORMAT="${PFSFORMAT:-$DIST/pfsformat}"
+TOOLCHAIN="${TOOLCHAIN:-/opt/m68k-amigaos-gcc-16.2}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if [ ! -f "$HANDLER" ]; then
-  echo "error: pfs3aio handler binary not found at $HANDLER" >&2
-  exit 1
-fi
+WORK="$(mktemp -d -t pfs3-hdf-XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+mkdir "$WORK/run"
+
+"$TOOLCHAIN/bin/m68k-amigaos-gcc" -Os -noixemul -Wall -o "$WORK/run/pfs-format" "$HERE/pfs-format.c"
+cp "$PFSFORMAT" "$WORK/run/pfsformat"
+printf '\n\n\n' > "$WORK/run/yes.txt"
 
 rm -f "$OUT"
-# rdb_cyls=4: the default (1 cylinder) RDB area has no room left once
-# the ~58 KiB pfs3aio handler is embedded via fsadd ("no space in RDB
-# left"); 4 cylinders at this geometry is comfortably enough.
-rdbtool "$OUT" create "size=$SIZE" + init rdb_cyls=4 \
-  + fsadd "$HANDLER" dostype=PFS3 version=19.2 \
-  + add size=100% name=Work dostype=PFS3 bootable \
-  + info
-echo "== built $OUT (PFS3 handler embedded, partition unformatted -- see"
-echo "   ci/m5/pfs3-aio-status.md: PFS3's own disk-presence check refuses"
-echo "   this partition under Copperline, so it does not actually mount) =="
+rdbtool "$OUT" create "size=$SIZE" + init rdb_cyls=12 \
+  + add size=100% name=PFS0 dostype=0x50465303 \
+  + fsadd "$HANDLER" dostype=0x50465303 version="$HANDLER_VERSION" > /dev/null
+
+cat > "$WORK/fs.toml" <<EOT
+rom = "$ROM"
+[machine]
+model = "A1200"
+[memory]
+fast = "8M"
+[ide]
+master = "$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+EOT
+
+# Exit status 4 would mean pfs-format never returned (e.g. an error requester).
+rc=0
+timeout 120 copperline --config "$WORK/fs.toml" --noaudio --run "$WORK/run/pfs-format" \
+  --run-args "PFS0: $NAME" --exit-on-return > "$WORK/cl.log" 2>&1 || rc=$?
+[ "$rc" -eq 0 ] || { echo "error: format run exited $rc" >&2; tail -5 "$WORK/cl.log" >&2; exit 1; }
+echo "== built $OUT (PFS3-AIO, volume $NAME:) =="

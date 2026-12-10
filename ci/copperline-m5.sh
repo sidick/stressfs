@@ -27,11 +27,11 @@
 #               SCSI, which is what this Kickstart's scsi.device
 #               actually expects) works. This is itself an M5 finding,
 #               documented in docs/verdict-matrix.md.
-#   pfs3-aio -- NOT run. See ci/m5/pfs3-aio-status.md for the full
-#               account of what was tried; the short version is that
-#               PFS3's own disk-presence check refuses every HDF this
-#               session built or reused, isolated to be PFS3-specific
-#               (the identical HDF/unit formats normally as FFS).
+#   pfs3-aio -- pfs3aio 26.0 beta under Kickstart 3.1 (40.68) A1200, [ide]
+#               master, HDF from ci/m5/build-pfs3-aio-hdf.sh (sqlite's
+#               fs-matrix.sh recipe). Needs the extracted pfs3aio
+#               distribution (COPPERLINE_PFS3_DIR). See
+#               ci/m5/pfs3-aio-status.md.
 #
 # A fresh HDF is rebuilt before every `stressfs conform` pass (not just
 # once): a second conform run against an already-exercised FFS V40
@@ -74,11 +74,16 @@ ROM_V40="${COPPERLINE_ROM_V40:-$HOME/kicksmash32/amiga-os-310-a3000.rom}"
 HDF_V40="$ROOT/build-m68k/m5-assets/ffs-v40.hdf"
 VOLUME_V40="Work:"
 
+ROM_PFS3="${COPPERLINE_ROM_PFS3:-$HOME/src/volamos/assets/amiga-os-310-a1200.rom}"
+PFS3_DIR="${COPPERLINE_PFS3_DIR:-}"
+HDF_PFS3="$ROOT/build-m68k/m5-assets/pfs3-aio.hdf"
+VOLUME_PFS3="Work:"
+
 SEEDS="${M5_SEEDS:-1 2 3}"
 RANDOM_OPS="${M5_RANDOM_OPS:-2000}"
 REPORTS="$ROOT/build-m68k/m5-assets/reports"
 
-mkdir -p "$REPORTS/ffs-v40" "$REPORTS/ffs-v47"
+mkdir -p "$REPORTS/ffs-v40" "$REPORTS/ffs-v47" "$REPORTS/pfs3-aio"
 
 # ---------------------------------------------------------------------
 # FFS V47
@@ -145,8 +150,35 @@ else
   echo "== skipping ffs-v40: ROM ($ROM_V40) not found ==" >&2
 fi
 
-echo ""
-echo "== pfs3-aio: NOT run -- see ci/m5/pfs3-aio-status.md =="
+# ---------------------------------------------------------------------
+# PFS3-AIO (fresh volume before every pass, as for FFS V40)
+# ---------------------------------------------------------------------
+if [ -f "$ROM_PFS3" ] && [ -n "$PFS3_DIR" ] && [ -f "$PFS3_DIR/pfs3aio" ]; then
+  CONFIG_PFS3="$(mktemp -t copperline-m5-pfs3-XXXXXX.toml)"
+  m5_write_config "$CONFIG_PFS3" "$ROM_PFS3" "
+[machine]
+model = \"A1200\"
+
+[memory]
+fast = \"8M\"
+
+[ide]
+master = \"$HDF_PFS3\"
+"
+  "$ROOT/ci/m5/build-pfs3-aio-hdf.sh" "$HDF_PFS3" "$PFS3_DIR" "$ROM_PFS3"
+  m5_run_once "$CONFIG_PFS3" conform "VOLUME $VOLUME_PFS3 TIER pfs3-aio CONFORM" \
+    "$REPORTS/pfs3-aio"
+  for s in $SEEDS; do
+    "$ROOT/ci/m5/build-pfs3-aio-hdf.sh" "$HDF_PFS3" "$PFS3_DIR" "$ROM_PFS3"
+    m5_run_once "$CONFIG_PFS3" "random-seed$s" \
+      "VOLUME $VOLUME_PFS3 TIER pfs3-aio SEED $s RANDOM OPS $RANDOM_OPS" \
+      "$REPORTS/pfs3-aio"
+  done
+  rm -f "$CONFIG_PFS3"
+else
+  echo "== skipping pfs3-aio: set COPPERLINE_PFS3_DIR to the extracted pfs3aio distribution ==" >&2
+fi
+
 echo ""
 echo "== M5 Copperline runs complete. Reports under $REPORTS/. =="
 echo "   Regenerate docs/verdict-matrix.md with:"

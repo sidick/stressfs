@@ -21,13 +21,11 @@ handlers). Milestones M0–M5 from
 [docs/implementation-plan.md](docs/implementation-plan.md) are done.
 
 The M5 verdict matrix — [docs/verdict-matrix.md](docs/verdict-matrix.md) — currently covers
-**FFS V40** and **FFS V47**, both green under Copperline. **PFS3-AIO does not mount**
-under this session's Copperline/ROM pairing (see
-[ci/m5/pfs3-aio-status.md](ci/m5/pfs3-aio-status.md)): `pfs3aio`'s own disk-presence check
-refuses the partition before stressfs gets a chance to run against it, regardless of
-whether the handler is registered via an RDB-embedded FSHD entry or an explicit
-`S:Mountlist` entry (both were tried) — so phase 1's own exit bar ("all three handlers")
-isn't met yet, and this is the one open item blocking that gate.
+**FFS V40**, **FFS V47** and **PFS3-AIO 26.0 beta**. FFS is green under Copperline.
+PFS3-AIO mounts (Kickstart 3.1 ROM, recipe adopted from sqlite's `fs-matrix.sh`, see
+[ci/m5/pfs3-aio-status.md](ci/m5/pfs3-aio-status.md)): three random seeds pass, and
+`conform` shows six failures still to triage. The earlier "does not mount" result on
+Kickstart 3.2.2 was never root-caused.
 
 stressfs has also been pointed, ad hoc, at **Phoenix** — the new from-scratch filesystem
 under development in the sibling `~/src/unnamed-fs` repo — using the same
