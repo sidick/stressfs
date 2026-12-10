@@ -87,6 +87,14 @@ stressfs_pkt_result_t stressfs_dopkt(struct MsgPort *port, LONG action,
                                       LONG arg1, LONG arg2, LONG arg3,
                                       LONG arg4, LONG arg5);
 
+/* Ask the handler behind VOLUME (e.g. "Work:") to commit what it has cached
+ * (ACTION_FLUSH), then wait briefly. Call it last in a run: a handler that
+ * commits lazily (pfs3aio 26.0 beta writes within about a second) would
+ * otherwise lose the teardown's deletes when the emulator exits as soon as
+ * the program returns, and the next run would find the fixture still there.
+ * Best-effort: failures are ignored. */
+void stressfs_flush_volume(const char *volume);
+
 /* The result of a watched packet send. `hung` is nonzero if the
  * watchdog deadline fired before any reply arrived -- in that case
  * `result` is meaningless (both fields zeroed) and the caller MUST

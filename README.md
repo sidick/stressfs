@@ -23,8 +23,8 @@ handlers). Milestones M0–M5 from
 The M5 verdict matrix — [docs/verdict-matrix.md](docs/verdict-matrix.md) — currently covers
 **FFS V40**, **FFS V47** and **PFS3-AIO 26.0 beta**. FFS is green under Copperline.
 PFS3-AIO mounts (Kickstart 3.1 ROM, recipe adopted from sqlite's `fs-matrix.sh`, see
-[ci/m5/pfs3-aio-status.md](ci/m5/pfs3-aio-status.md)): three random seeds pass, and
-`conform` shows six failures still to triage. The earlier "does not mount" result on
+[ci/m5/pfs3-aio-status.md](ci/m5/pfs3-aio-status.md)): three random seeds pass,
+and `conform` is clean once the PFS3 quirks (shared with FFS, plus `ACTION_SAME_LOCK` and a stale `dp_Res2`) are applied. The earlier "does not mount" result on
 Kickstart 3.2.2 was never root-caused.
 
 stressfs has also been pointed, ad hoc, at **Phoenix** — the new from-scratch filesystem

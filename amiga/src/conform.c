@@ -204,6 +204,7 @@ static void fixture_teardown(struct conform_env *env)
 
     path_join(path, sizeof(path), env->volume, NULL, env->dirname);
     DeleteFile((CONST_STRPTR)path);
+    stressfs_flush_volume(env->volume);
 }
 
 /* ------------------------------------------------------------------ */

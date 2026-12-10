@@ -239,3 +239,17 @@ int stressfs_watchdog_selftest(unsigned timeout_secs)
 
     return ok;
 }
+
+void stressfs_flush_volume(const char *volume)
+{
+    BPTR lock = Lock((CONST_STRPTR)volume, SHARED_LOCK);
+
+    if (lock != 0) {
+        struct FileLock *fl = (struct FileLock *)BADDR(lock);
+        if (fl->fl_Task != NULL) {
+            (void)stressfs_dopkt(fl->fl_Task, ACTION_FLUSH, 0, 0, 0, 0, 0);
+        }
+        UnLock(lock);
+    }
+    Delay(150);
+}

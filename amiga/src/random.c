@@ -39,6 +39,7 @@
 #include "stressfs/random_model.h"
 #include "stressfs/prng.h"
 #include "stressfs/report.h"
+#include "stressfs/packet.h"
 
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -352,6 +353,7 @@ static void fixture_teardown(void)
     }
     path_join(path, sizeof(path), g_volume, NULL, g_dirname);
     DeleteFile((CONST_STRPTR)path);
+    stressfs_flush_volume(g_volume);
 }
 
 /* ------------------------------------------------------------------ */

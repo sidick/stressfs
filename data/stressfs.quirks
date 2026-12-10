@@ -351,3 +351,65 @@ because Same finding as FFS's ffs-exclusive-root-lock-granted above,
         (a lock pointer); dp_Res2 pinned to 0.
 action  expect-deviation locate-exclusive-root */0
 status  confirmed
+
+# --- reproduced by stressfs against PFS3-AIO under Copperline -------------
+# Reproduced on 2026-12-10 with ci/copperline-m5.sh's pfs3-aio tier
+# (Kickstart 3.1 40.68, A1200, [ide], ci/m5/build-pfs3-aio-hdf.sh), against
+# BOTH the public Aminet pfs3aio 3.1 (handler 19.2, 2018) and the 26.0 beta:
+# the conform verdicts are line-for-line identical, so none of these is new
+# in the beta. Reports: ci/m5/reports/pfs3-aio-19.2/ and pfs3-aio-26.0/.
+# Matched by name=Professional-File-System-III (first token of $VER). Not by
+# `dostype=`: that reads the volume's DosList DiskType, which pfs3aio sets
+# from the rootblock (PFS\1 or PFS\2, volume.c), while the partition's own
+# DosType is PFS\3 and ACTION_INFO deliberately reports DOS\3 (dd_funcs.c,
+# so C:Info and Workbench accept the volume). The "disktype=0x444f5303" in the
+# run identity line is that ACTION_INFO value, not the on-disk format.
+
+quirk   pfs3-nil-action-not-known
+match   name=Professional-File-System-III
+because Same finding as ffs-nil-action-not-known: ACTION_NIL returns
+        DOSFALSE with dp_Res2 = ERROR_ACTION_NOT_KNOWN (209).
+action  expect-deviation baseline-nil 0/209
+status  confirmed
+
+quirk   pfs3-exclusive-root-lock-granted
+match   name=Professional-File-System-III
+because Same finding as ffs-exclusive-root-lock-granted: an exclusive
+        ACTION_LOCATE_OBJECT on the root grants a real lock (dp_Res2 = 0)
+        instead of being refused.
+action  expect-deviation locate-exclusive-root */0
+status  confirmed
+
+quirk   pfs3-set-file-size-returns-size
+match   name=Professional-File-System-III
+because Same finding as ffs-set-file-size-returns-size: ACTION_SET_FILE_SIZE
+        returns the new file size in dp_Res1 (20 after growing the 15-byte
+        fixture by 5, 5 after truncating it back) rather than DOSTRUE.
+action  expect-deviation set-file-size-grow */0
+action  expect-deviation set-file-size-truncate */0
+status  confirmed
+
+quirk   pfs3-same-lock-returns-1
+match   name=Professional-File-System-III
+because PFS3-specific, unlike FFS (which returns DOSTRUE). dd_SameLock()
+        in the pfs3aio source (dd_funcs.c) returns 1 for two locks on the
+        same object and 0 for the same volume, defined as H_LOCK_SAME and
+        H_LOCK_SAME_VOLUME under the comment "Somehow a filehandler should
+        send opposite values". The conform table expects DOSTRUE, so the
+        dir-lock-vs-duplicate check fails. Whether dos.library's own
+        SameLock() still gives callers the right answer on PFS3 is NOT
+        tested yet: there is no wrapper twin for this test.
+action  expect-deviation same-lock 1/0
+status  confirmed
+
+quirk   pfs3-success-leaves-res2-stale
+match   name=Professional-File-System-III
+because ACTION_RENAME_OBJECT succeeds (dp_Res1 = DOSTRUE, and the next
+        test's Rename() wrapper confirms the file moved) but dp_Res2 is
+        not cleared: it still holds ERROR_OBJECT_NOT_FOUND (205) from the
+        preceding "locate-not-found" test. A caller reading IoErr() after
+        a successful packet sees stale rubbish, as with
+        ffs-is-filesystem-res2-garbage. dp_Res1 is pinned to DOSTRUE so a
+        real failure is not covered.
+action  expect-deviation rename-object -1/*
+status  confirmed
