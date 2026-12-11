@@ -700,14 +700,23 @@ static void test_shipped_file_parses(void)
     CHECK(stressfs_quirks_apply_verdict(&db, &id, &excl, STRESSFS_VERDICT_FAIL,
                                          res(77210, 0), &applied) == STRESSFS_VERDICT_DEVIATION,
           "the shipped ffs-exclusive-root-lock-granted entry must cover a granted lock");
-    CHECK(stressfs_quirks_apply_verdict(&db, &id, &sfs_grow, STRESSFS_VERDICT_FAIL,
-                                         res(20, 0), &applied) == STRESSFS_VERDICT_DEVIATION,
-          "the shipped ffs-set-file-size-returns-size entry must cover a size return");
 
-    /* ... and must NOT fire for a real error return on the same test. */
+    /* ACTION_SET_FILE_SIZE returning the new size used to be covered by
+     * a shipped quirk. The conform table now expects the size itself,
+     * so no shipped entry may excuse a set-file-size result any more:
+     * a handler answering DOSTRUE, or failing, must stay a `fail`. */
+    CHECK(stressfs_quirks_apply_verdict(&db, &id, &sfs_grow, STRESSFS_VERDICT_FAIL,
+                                         res(-1, 0), &applied) == STRESSFS_VERDICT_FAIL,
+          "no shipped entry may cover a DOSTRUE return from set-file-size");
     CHECK(stressfs_quirks_apply_verdict(&db, &id, &sfs_grow, STRESSFS_VERDICT_FAIL,
                                          res(0, 226), &applied) == STRESSFS_VERDICT_FAIL,
-          "the set-file-size entry must not cover a genuine error return");
+          "no shipped entry may cover a genuine error return from set-file-size");
+    /* The checks above only try the FFS identity. This one covers every
+     * handler: no entry at all may name a set-file-size test. */
+    CHECK(strstr(text, "expect-deviation set-file-size") == NULL &&
+          strstr(text, "downgrade set-file-size") == NULL &&
+          strstr(text, "skip set-file-size") == NULL,
+          "no shipped entry, for any handler, may act on a set-file-size test");
 
     /* The FFS<=V40 flush entry is `reported`: inert by default. */
     {

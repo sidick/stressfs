@@ -1,7 +1,7 @@
 stressfs run identity: harness=0.1.0-m4 handler="(model-only; see run below for operation kinds exercised)" ((not identified by `random`; see `conform` for handler identity)) tier=ffs-v47 seed=3 dos_version=0
 stressfs run identity: geometry unavailable
 stressfs run identity: dosenvec unavailable
-stressfs random: working set estimate 65560 bytes (AvailMem reports 1636040 free)
+stressfs random: working set estimate 167964 bytes (AvailMem reports 1532712 free)
 pass         step=1      op=exnext   real=(1,0) expect=(1,*)  exnext dir=-1
 pass         step=2      op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=kZJ6nM23h4Fd
 pass         step=3      op=exnext   real=(1,0) expect=(1,*)  exnext dir=-1
@@ -12,8 +12,8 @@ pass         step=7      op=create   real=(1,0) expect=(1,*)  create parent=-1 n
 pass         step=8      op=read     real=(0,0) expect=(0,*)  read len=25 at pos=0
 pass         step=9      op=setsize  real=(729,0) expect=(729,*)  setsize grow to=729
 pass         step=10     op=seek     real=(0,0) expect=(0,*)  seek to=199
-pass         step=11     op=read     real=(465,0) expect=(465,*)  read len=465 at pos=199
-pass         step=12     op=seek     real=(664,0) expect=(664,*)  seek to=158
+pass         step=11     op=read     real=(465,0) expect=(*,*)  read len=465 at pos=199
+pass         step=12     op=seek     real=(664,0) expect=(*,*)  seek to=158
 pass         step=13     op=close    real=(1,0) expect=(1,*)  close
 pass         step=14     op=delete   real=(1,0) expect=(1,*)  delete target=3
 pass         step=15     op=create   real=(1,0) expect=(1,*)  create parent=1 name=bCXQdFhe5dF2
@@ -50,7 +50,7 @@ pass         step=45     op=seek     real=(240,0) expect=(240,*)  seek to=361
 pass         step=46     op=write    real=(1998,0) expect=(1998,*)  write len=1998 at pos=361
 pass         step=47     op=setsize  real=(6070,0) expect=(6070,*)  setsize grow to=6070
 pass         step=48     op=seek     real=(2359,0) expect=(2359,*)  seek to=5823
-pass         step=49     op=read     real=(247,0) expect=(247,*)  read len=276 at pos=5823
+pass         step=49     op=read     real=(247,0) expect=(*,*)  read len=276 at pos=5823
 pass         step=50     op=close    real=(1,0) expect=(1,*)  close
 pass         step=51     op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=U7N6h
 pass         step=52     op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=2DDgpDMVrb
@@ -83,6 +83,257 @@ pass         step=78     op=write    real=(67,0) expect=(67,*)  write len=67 at 
 pass         step=79     op=seek     real=(441,0) expect=(441,*)  seek to=329
 pass         step=80     op=setsize  real=(3725,0) expect=(3725,*)  setsize truncate to=3725
 pass         step=81     op=write    real=(191,0) expect=(191,*)  write len=191 at pos=329
-fail         step=82     op=read     real=(0,0) expect=(436,*)  read len=436 at pos=520  [DIVERGED: res1/res2 mismatch (model vs. real)]
+pass         step=82     op=read     real=(0,0) expect=(*,*)  read len=436 at pos=520
+pass         step=83     op=close    real=(1,0) expect=(1,*)  close
+pass         step=84     op=delete   real=(1,0) expect=(1,*)  delete target=3
+pass         step=85     op=exnext   real=(1,0) expect=(1,*)  exnext dir=10
+pass         step=86     op=rename   real=(1,0) expect=(1,*)  rename target=4 dest_parent=7 new_name=8aD06ONmIV
+pass         step=87     op=rename   real=(1,0) expect=(1,*)  rename target=9 dest_parent=10 new_name=V4C144
+pass         step=88     op=rename   real=(1,0) expect=(1,*)  rename target=2 dest_parent=1 new_name=rL6xjS
+pass         step=89     op=create   real=(1,0) expect=(1,*)  create parent=8 name=2AU7fmOxq6
+pass         step=90     op=seek     real=(0,0) expect=(0,*)  seek to=0
+pass         step=91     op=write    real=(205,0) expect=(205,*)  write len=205 at pos=0
+pass         step=92     op=write    real=(99,0) expect=(99,*)  write len=99 at pos=205
+pass         step=93     op=read     real=(0,0) expect=(0,*)  read len=237 at pos=304
+pass         step=94     op=seek     real=(304,0) expect=(304,*)  seek to=101
+pass         step=95     op=seek     real=(101,0) expect=(101,*)  seek to=180
+pass         step=96     op=read     real=(124,0) expect=(124,*)  read len=283 at pos=180
+pass         step=97     op=setsize  real=(3450,0) expect=(3450,*)  setsize grow to=3450
+pass         step=98     op=close    real=(1,0) expect=(1,*)  close
+pass         step=99     op=exnext   real=(1,0) expect=(1,*)  exnext dir=6
+pass         step=100    op=delete   real=(1,0) expect=(1,*)  delete target=3
+pass         step=101    op=open     real=(1,0) expect=(1,*)  open target=2 mode=2
+pass         step=102    op=write    real=(89,0) expect=(89,*)  write len=89 at pos=0
+pass         step=103    op=read     real=(0,0) expect=(0,*)  read len=487 at pos=89
+pass         step=104    op=write    real=(105,0) expect=(105,*)  write len=105 at pos=89
+pass         step=105    op=read     real=(0,0) expect=(0,*)  read len=288 at pos=194
+pass         step=106    op=seek     real=(194,0) expect=(194,*)  seek to=125
+pass         step=107    op=write    real=(54,0) expect=(54,*)  write len=54 at pos=125
+pass         step=108    op=seek     real=(179,0) expect=(179,*)  seek to=53
+pass         step=109    op=write    real=(237,0) expect=(237,*)  write len=237 at pos=53
+pass         step=110    op=seek     real=(290,0) expect=(290,*)  seek to=289
+pass         step=111    op=setsize  real=(2118,0) expect=(2118,*)  setsize grow to=2118
+pass         step=112    op=read     real=(392,0) expect=(*,*)  read len=392 at pos=289
+pass         step=113    op=setsize  real=(1888,0) expect=(1888,*)  setsize truncate to=1888
+pass         step=114    op=write    real=(181,0) expect=(181,*)  write len=181 at pos=681
+pass         step=115    op=seek     real=(2069,0) expect=(*,*)  seek to=155
+pass         step=116    op=setsize  real=(5214,0) expect=(5214,*)  setsize grow to=5214
+pass         step=117    op=write    real=(157,0) expect=(157,*)  write len=157 at pos=155
+pass         step=118    op=seek     real=(312,0) expect=(312,*)  seek to=110
+pass         step=119    op=write    real=(7201,0) expect=(7201,*)  write len=7201 at pos=110
+pass         step=120    op=close    real=(1,0) expect=(1,*)  close
+pass         step=121    op=rename   real=(1,0) expect=(1,*)  rename target=4 dest_parent=10 new_name=8dF9
+pass         step=122    op=mkdir    real=(0,203) expect=(0,*)  mkdir parent=-1 name=VPvUet9
+pass         step=123    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=sgmKQR
+pass         step=124    op=mkdir    real=(0,203) expect=(0,*)  mkdir parent=-1 name=E1oATD
+pass         step=125    op=rename   real=(1,0) expect=(1,*)  rename target=2 dest_parent=10 new_name=QfZmQEII
+pass         step=126    op=open     real=(1,0) expect=(1,*)  open target=4 mode=2
+pass         step=127    op=write    real=(255,0) expect=(255,*)  write len=255 at pos=0
+pass         step=128    op=seek     real=(255,0) expect=(255,*)  seek to=5240
+pass         step=129    op=setsize  real=(9892,0) expect=(9892,*)  setsize grow to=9892
+pass         step=130    op=seek     real=(5240,0) expect=(5240,*)  seek to=8385
+pass         step=131    op=setsize  real=(6805,0) expect=(6805,*)  setsize truncate to=6805
+pass         step=132    op=close    real=(1,0) expect=(1,*)  close
+pass         step=133    op=delete   real=(1,0) expect=(1,*)  delete target=9
+pass         step=134    op=delete   real=(1,0) expect=(1,*)  delete target=2
+pass         step=135    op=exnext   real=(1,0) expect=(1,*)  exnext dir=1
+pass         step=136    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=qohJ1xV
+pass         step=137    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=3eWV07BFr
+pass         step=138    op=rename   real=(1,0) expect=(1,*)  rename target=4 dest_parent=2 new_name=7qrZP3HWs
+pass         step=139    op=delete   real=(1,0) expect=(1,*)  delete target=4
+pass         step=140    op=exnext   real=(1,0) expect=(1,*)  exnext dir=0
+pass         step=141    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=wblfuH6l
+pass         step=142    op=exnext   real=(1,0) expect=(1,*)  exnext dir=-1
+pass         step=143    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=VAOhLBjvzv8
+pass         step=144    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=Yyz9A
+pass         step=145    op=exnext   real=(1,0) expect=(1,*)  exnext dir=11
+pass         step=146    op=exnext   real=(1,0) expect=(1,*)  exnext dir=9
+pass         step=147    op=create   real=(1,0) expect=(1,*)  create parent=7 name=wHPE
+pass         step=148    op=seek     real=(0,0) expect=(0,*)  seek to=0
+pass         step=149    op=setsize  real=(2366,0) expect=(2366,*)  setsize grow to=2366
+pass         step=150    op=seek     real=(0,0) expect=(0,*)  seek to=645
+pass         step=151    op=write    real=(42,0) expect=(42,*)  write len=42 at pos=645
+pass         step=152    op=read     real=(361,0) expect=(*,*)  read len=361 at pos=687
+pass         step=153    op=close    real=(1,0) expect=(1,*)  close
+pass         step=154    op=create   real=(1,0) expect=(1,*)  create parent=8 name=Z9NaT1xEHmG
+pass         step=155    op=setsize  real=(544,0) expect=(544,*)  setsize grow to=544
+pass         step=156    op=read     real=(7,0) expect=(*,*)  read len=7 at pos=0
+pass         step=157    op=close    real=(1,0) expect=(1,*)  close
+pass         step=158    op=exnext   real=(1,0) expect=(1,*)  exnext dir=0
+pass         step=159    op=rename   real=(1,0) expect=(1,*)  rename target=14 dest_parent=6 new_name=RVj4w0Xc
+pass         step=160    op=delete   real=(1,0) expect=(1,*)  delete target=14
+pass         step=161    op=rename   real=(1,0) expect=(1,*)  rename target=13 dest_parent=10 new_name=GxI80iscEs4
+pass         step=162    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=869V
+pass         step=163    op=delete   real=(1,0) expect=(1,*)  delete target=13
+pass         step=164    op=create   real=(1,0) expect=(1,*)  create parent=7 name=pWxEvT
+pass         step=165    op=write    real=(245,0) expect=(245,*)  write len=245 at pos=0
+pass         step=166    op=read     real=(0,0) expect=(0,*)  read len=153 at pos=245
+pass         step=167    op=setsize  real=(499,0) expect=(499,*)  setsize grow to=499
+pass         step=168    op=seek     real=(245,0) expect=(245,*)  seek to=200
+pass         step=169    op=setsize  real=(28,0) expect=(28,*)  setsize truncate to=28
+pass         step=170    op=setsize  real=(28,0) expect=(28,*)  setsize truncate to=28
+pass         step=171    op=write    real=(49,0) expect=(49,*)  write len=49 at pos=28
+pass         step=172    op=read     real=(0,0) expect=(0,*)  read len=139 at pos=77
+pass         step=173    op=close    real=(1,0) expect=(1,*)  close
+pass         step=174    op=mkdir    real=(0,203) expect=(0,*)  mkdir parent=-1 name=3EWV07BFr
+pass         step=175    op=open     real=(1,0) expect=(1,*)  open target=13 mode=0
+pass         step=176    op=setsize  real=(1023,0) expect=(1023,*)  setsize grow to=1023
+pass         step=177    op=close    real=(1,0) expect=(1,*)  close
+pass         step=178    op=create   real=(1,0) expect=(1,*)  create parent=12 name=Q19ArQD7
+pass         step=179    op=write    real=(1274,0) expect=(1274,*)  write len=1274 at pos=0
+pass         step=180    op=seek     real=(1274,0) expect=(1274,*)  seek to=940
+pass         step=181    op=write    real=(215,0) expect=(215,*)  write len=215 at pos=940
+pass         step=182    op=read     real=(119,0) expect=(119,*)  read len=158 at pos=1155
+pass         step=183    op=write    real=(152,0) expect=(152,*)  write len=152 at pos=1274
+pass         step=184    op=setsize  real=(1591,0) expect=(1591,*)  setsize grow to=1591
+pass         step=185    op=seek     real=(1426,0) expect=(1426,*)  seek to=1493
+pass         step=186    op=close    real=(1,0) expect=(1,*)  close
+pass         step=187    op=delete   real=(1,0) expect=(1,*)  delete target=15
+pass         step=188    op=open     real=(1,0) expect=(1,*)  open target=13 mode=2
+pass         step=189    op=seek     real=(0,0) expect=(0,*)  seek to=942
+pass         step=190    op=setsize  real=(3911,0) expect=(3911,*)  setsize grow to=3911
+pass         step=191    op=write    real=(4,0) expect=(4,*)  write len=4 at pos=942
+pass         step=192    op=write    real=(169,0) expect=(169,*)  write len=169 at pos=946
+pass         step=193    op=setsize  real=(5819,0) expect=(5819,*)  setsize grow to=5819
+pass         step=194    op=write    real=(97,0) expect=(97,*)  write len=97 at pos=1115
+pass         step=195    op=close    real=(1,0) expect=(1,*)  close
+pass         step=196    op=open     real=(1,0) expect=(1,*)  open target=13 mode=2
+pass         step=197    op=setsize  real=(2203,0) expect=(2203,*)  setsize truncate to=2203
+pass         step=198    op=read     real=(0,0) expect=(*,*)  read len=370 at pos=0
+pass         step=199    op=seek     real=(2203,0) expect=(*,*)  seek to=110
+pass         step=200    op=seek     real=(110,0) expect=(110,*)  seek to=850
+pass         step=201    op=write    real=(175,0) expect=(175,*)  write len=175 at pos=850
+pass         step=202    op=close    real=(1,0) expect=(1,*)  close
+pass         step=203    op=create   real=(1,0) expect=(1,*)  create parent=7 name=dh0RxmNoc
+pass         step=204    op=close    real=(1,0) expect=(1,*)  close
+pass         step=205    op=open     real=(1,0) expect=(1,*)  open target=13 mode=0
+pass         step=206    op=read     real=(105,0) expect=(*,*)  read len=105 at pos=0
+pass         step=207    op=read     real=(277,0) expect=(*,*)  read len=277 at pos=105
+pass         step=208    op=seek     real=(382,0) expect=(*,*)  seek to=1723
+pass         step=209    op=write    real=(61,0) expect=(61,*)  write len=61 at pos=1723
+pass         step=210    op=close    real=(1,0) expect=(1,*)  close
+pass         step=211    op=create   real=(1,0) expect=(1,*)  create parent=1 name=v8VsiZPv
+pass         step=212    op=seek     real=(0,0) expect=(0,*)  seek to=0
+pass         step=213    op=read     real=(0,0) expect=(0,*)  read len=45 at pos=0
+pass         step=214    op=write    real=(237,0) expect=(237,*)  write len=237 at pos=0
+pass         step=215    op=write    real=(215,0) expect=(215,*)  write len=215 at pos=237
+pass         step=216    op=write    real=(44,0) expect=(44,*)  write len=44 at pos=452
+pass         step=217    op=write    real=(99,0) expect=(99,*)  write len=99 at pos=496
+pass         step=218    op=close    real=(1,0) expect=(1,*)  close
+pass         step=219    op=delete   real=(1,0) expect=(1,*)  delete target=16
+pass         step=220    op=open     real=(1,0) expect=(1,*)  open target=13 mode=2
+pass         step=221    op=write    real=(94,0) expect=(94,*)  write len=94 at pos=0
+pass         step=222    op=read     real=(358,0) expect=(*,*)  read len=358 at pos=94
+pass         step=223    op=write    real=(205,0) expect=(205,*)  write len=205 at pos=452
+pass         step=224    op=read     real=(182,0) expect=(*,*)  read len=182 at pos=657
+pass         step=225    op=read     real=(455,0) expect=(*,*)  read len=455 at pos=839
+pass         step=226    op=setsize  real=(423,0) expect=(423,*)  setsize truncate to=423
+pass         step=227    op=setsize  real=(4057,0) expect=(4057,*)  setsize grow to=4057
+pass         step=228    op=seek     real=(423,0) expect=(*,*)  seek to=3148
+pass         step=229    op=close    real=(1,0) expect=(1,*)  close
+pass         step=230    op=delete   real=(1,0) expect=(1,*)  delete target=13
+pass         step=231    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=Sf57Bo97U6
+pass         step=232    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=1XUju
+pass         step=233    op=create   real=(1,0) expect=(1,*)  create parent=1 name=mbEM5PL
+pass         step=234    op=close    real=(1,0) expect=(1,*)  close
+pass         step=235    op=create   real=(1,0) expect=(1,*)  create parent=14 name=f0u1W8Dqxqsa
+pass         step=236    op=setsize  real=(0,0) expect=(0,*)  setsize truncate to=0
+pass         step=237    op=seek     real=(0,0) expect=(0,*)  seek to=0
+pass         step=238    op=seek     real=(0,0) expect=(0,*)  seek to=0
+pass         step=239    op=close    real=(1,0) expect=(1,*)  close
+pass         step=240    op=rename   real=(1,0) expect=(1,*)  rename target=17 dest_parent=4 new_name=Qqi5dh
+pass         step=241    op=exnext   real=(1,0) expect=(1,*)  exnext dir=13
+pass         step=242    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=ehEtwH
+pass         step=243    op=rename   real=(1,0) expect=(1,*)  rename target=18 dest_parent=19 new_name=uoPoXF5
+pass         step=244    op=rename   real=(1,0) expect=(1,*)  rename target=17 dest_parent=1 new_name=D4QZvDzsLQD
+pass         step=245    op=rename   real=(1,0) expect=(1,*)  rename target=18 dest_parent=19 new_name=UoPoXF5
+pass         step=246    op=create   real=(1,0) expect=(1,*)  create parent=14 name=3NOX4Mn12
+pass         step=247    op=write    real=(25,0) expect=(25,*)  write len=25 at pos=0
+pass         step=248    op=seek     real=(25,0) expect=(25,*)  seek to=6
+pass         step=249    op=seek     real=(6,0) expect=(6,*)  seek to=10
+pass         step=250    op=write    real=(6693,0) expect=(6693,*)  write len=6693 at pos=10
+pass         step=251    op=read     real=(0,0) expect=(0,*)  read len=132 at pos=6703
+pass         step=252    op=seek     real=(6703,0) expect=(6703,*)  seek to=6703
+pass         step=253    op=read     real=(0,0) expect=(0,*)  read len=412 at pos=6703
+pass         step=254    op=setsize  real=(7581,0) expect=(7581,*)  setsize grow to=7581
+pass         step=255    op=seek     real=(6703,0) expect=(6703,*)  seek to=4508
+pass         step=256    op=close    real=(1,0) expect=(1,*)  close
+pass         step=257    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=JrS4U9SX
+pass         step=258    op=rename   real=(1,0) expect=(1,*)  rename target=18 dest_parent=7 new_name=XuK2Fp
+pass         step=259    op=exnext   real=(1,0) expect=(1,*)  exnext dir=1
+pass         step=260    op=rename   real=(1,0) expect=(1,*)  rename target=15 dest_parent=6 new_name=9T30VCMVF
+pass         step=261    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=jZgRH
+pass         step=262    op=open     real=(1,0) expect=(1,*)  open target=15 mode=0
+pass         step=263    op=close    real=(1,0) expect=(1,*)  close
+pass         step=264    op=delete   real=(1,0) expect=(1,*)  delete target=20
+pass         step=265    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=Z6Wj
+pass         step=266    op=exnext   real=(1,0) expect=(1,*)  exnext dir=20
+pass         step=267    op=exnext   real=(1,0) expect=(1,*)  exnext dir=20
+pass         step=268    op=open     real=(1,0) expect=(1,*)  open target=18 mode=2
+pass         step=269    op=setsize  real=(0,0) expect=(0,*)  setsize truncate to=0
+pass         step=270    op=read     real=(0,0) expect=(0,*)  read len=273 at pos=0
+pass         step=271    op=setsize  real=(0,0) expect=(0,*)  setsize truncate to=0
+pass         step=272    op=read     real=(0,0) expect=(0,*)  read len=494 at pos=0
+pass         step=273    op=write    real=(243,0) expect=(243,*)  write len=243 at pos=0
+pass         step=274    op=write    real=(225,0) expect=(225,*)  write len=225 at pos=243
+pass         step=275    op=close    real=(1,0) expect=(1,*)  close
+pass         step=276    op=mkdir    real=(0,203) expect=(0,*)  mkdir parent=-1 name=2dDgpDMVrb
+pass         step=277    op=create   real=(1,0) expect=(1,*)  create parent=20 name=5AKWRgT1bV
+pass         step=278    op=write    real=(3191,0) expect=(3191,*)  write len=3191 at pos=0
+pass         step=279    op=close    real=(1,0) expect=(1,*)  close
+pass         step=280    op=create   real=(1,0) expect=(1,*)  create parent=10 name=XHTtnv3yRDX
+pass         step=281    op=setsize  real=(0,0) expect=(0,*)  setsize truncate to=0
+pass         step=282    op=read     real=(0,0) expect=(0,*)  read len=468 at pos=0
+pass         step=283    op=read     real=(0,0) expect=(0,*)  read len=375 at pos=0
+pass         step=284    op=read     real=(0,0) expect=(0,*)  read len=294 at pos=0
+pass         step=285    op=setsize  real=(3051,0) expect=(3051,*)  setsize grow to=3051
+pass         step=286    op=read     real=(227,0) expect=(*,*)  read len=227 at pos=0
+pass         step=287    op=close    real=(1,0) expect=(1,*)  close
+pass         step=288    op=exnext   real=(1,0) expect=(1,*)  exnext dir=6
+pass         step=289    op=create   real=(1,0) expect=(1,*)  create parent=3 name=g6Qd2mG
+pass         step=290    op=read     real=(0,0) expect=(0,*)  read len=346 at pos=0
+pass         step=291    op=read     real=(0,0) expect=(0,*)  read len=194 at pos=0
+pass         step=292    op=seek     real=(0,0) expect=(0,*)  seek to=0
+pass         step=293    op=close    real=(1,0) expect=(1,*)  close
+pass         step=294    op=rename   real=(1,0) expect=(1,*)  rename target=18 dest_parent=13 new_name=2Cdqefoc
+pass         step=295    op=exnext   real=(1,0) expect=(1,*)  exnext dir=16
+pass         step=296    op=rename   real=(1,0) expect=(1,*)  rename target=23 dest_parent=20 new_name=JvoeIhpfXex7
+pass         step=297    op=delete   real=(1,0) expect=(1,*)  delete target=24
+pass         step=298    op=delete   real=(1,0) expect=(1,*)  delete target=23
+pass         step=299    op=exnext   real=(1,0) expect=(1,*)  exnext dir=11
+pass         step=300    op=delete   real=(1,0) expect=(1,*)  delete target=17
+pass         step=301    op=rename   real=(1,0) expect=(1,*)  rename target=18 dest_parent=11 new_name=UYtMNx
+pass         step=302    op=open     real=(1,0) expect=(1,*)  open target=25 mode=2
+pass         step=303    op=seek     real=(0,0) expect=(0,*)  seek to=0
+pass         step=304    op=setsize  real=(0,0) expect=(0,*)  setsize truncate to=0
+pass         step=305    op=read     real=(0,0) expect=(0,*)  read len=37 at pos=0
+pass         step=306    op=setsize  real=(3395,0) expect=(3395,*)  setsize grow to=3395
+pass         step=307    op=write    real=(105,0) expect=(105,*)  write len=105 at pos=0
+pass         step=308    op=close    real=(1,0) expect=(1,*)  close
+pass         step=309    op=open     real=(1,0) expect=(1,*)  open target=15 mode=0
+pass         step=310    op=close    real=(1,0) expect=(1,*)  close
+pass         step=311    op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=StiM7TH
+pass         step=312    op=open     real=(1,0) expect=(1,*)  open target=18 mode=2
+pass         step=313    op=read     real=(455,0) expect=(455,*)  read len=455 at pos=0
+pass         step=314    op=write    real=(162,0) expect=(162,*)  write len=162 at pos=455
+pass         step=315    op=setsize  real=(2228,0) expect=(2228,*)  setsize grow to=2228
+pass         step=316    op=write    real=(251,0) expect=(251,*)  write len=251 at pos=617
+pass         step=317    op=setsize  real=(5283,0) expect=(5283,*)  setsize grow to=5283
+pass         step=318    op=read     real=(395,0) expect=(*,*)  read len=395 at pos=868
+pass         step=319    op=read     real=(454,0) expect=(*,*)  read len=454 at pos=1263
+pass         step=320    op=setsize  real=(3409,0) expect=(3409,*)  setsize truncate to=3409
+pass         step=321    op=close    real=(1,0) expect=(1,*)  close
+pass         step=322    op=open     real=(1,0) expect=(1,*)  open target=15 mode=2
+pass         step=323    op=setsize  real=(0,0) expect=(0,*)  setsize truncate to=0
+pass         step=324    op=write    real=(3598,0) expect=(3598,*)  write len=3598 at pos=0
+pass         step=325    op=seek     real=(3598,0) expect=(3598,*)  seek to=1204
+pass         step=326    op=seek     real=(1204,0) expect=(1204,*)  seek to=1359
+pass         step=327    op=setsize  real=(6000,0) expect=(6000,*)  setsize grow to=6000
+pass         step=328    op=read     real=(177,0) expect=(177,*)  read len=177 at pos=1359
+pass         step=329    op=close    real=(1,0) expect=(1,*)  close
+pass         step=330    op=open     real=(1,0) expect=(1,*)  open target=15 mode=2
+pass         step=331    op=read     real=(207,0) expect=(207,*)  read len=207 at pos=0
+pass         step=332    op=setsize  real=(3442,0) expect=(3442,*)  setsize truncate to=3442
+fail         step=333    op=read     real=(0,0) expect=(133,*)  read len=133 at pos=207  [DIVERGED: res1/res2 mismatch (model vs. real)]
 stressfs random: DIVERGENCE -- stopping the run here. The report file written so far (seed + this step) is what `stressfs replay` re-runs.
 stressfs random: fixture left in place (not torn down) after a divergence, for inspection -- same discipline as the conform engine's abort path.

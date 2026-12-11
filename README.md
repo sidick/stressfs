@@ -35,13 +35,17 @@ Copperline emulator:
 
 | Handler | `CONFORM` | `RANDOM` (seeds 1-3) |
 | --- | --- | --- |
-| FFS V40 (Kickstart 3.1) | clean with its quirks applied | reports predate a model fix, not yet rerun |
-| FFS V47 (Kickstart 3.2.2) | clean with its quirks applied | reports predate a model fix, not yet rerun |
+| FFS V40 (Kickstart 3.1) | clean with its quirks applied | diverges on every seed (see below) |
+| FFS V47 (Kickstart 3.2.2) | clean with its quirks applied | diverges on every seed (see below) |
 | PFS3-AIO 19.2 (public release) | clean with its quirks applied | 2000 ops each, all pass |
 | PFS3-AIO 26.0 beta | clean with its quirks applied | 2000 ops each, all pass |
 
 The two PFS3 versions give identical verdicts. How the PFS3 test volume is built is
 described in [ci/m5/pfs3-aio-status.md](ci/m5/pfs3-aio-status.md).
+
+The FFS random runs stop early because FFS moves the file position to the end of the file
+after a truncating `SetFileSize()`, which the autodoc says it should not, and stressfs
+cannot yet declare that as a quirk for random runs. One FFS V40 divergence is unexplained.
 
 stressfs has also been run against Phoenix, a new file system in development in a
 separate repository, and its confirmed deviations are in the quirks file too.

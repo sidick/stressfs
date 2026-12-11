@@ -33,15 +33,12 @@
 #               distribution (COPPERLINE_PFS3_DIR). See
 #               ci/m5/pfs3-aio-status.md.
 #
-# A fresh HDF is rebuilt before every `stressfs conform` pass (not just
-# once): a second conform run against an already-exercised FFS V40
-# volume was observed to hang the guest (ci/m5/build-ffs-v40-hdf.sh's
-# header comment has the detail). `stressfs random` passes reuse one
-# freshly-built volume across their SEED=1/2/3 sub-passes instead of
-# reformatting between them -- M4 already established that `random`'s
-# own fixture path is idempotent across repeated runs against the SAME
-# handler (ci/copperline-m4.sh's determinism check runs it twice in a
-# row), so this is the already-proven-safe pattern, not a new risk.
+# FFS V40 and PFS3-AIO get a fresh HDF before EVERY pass, conform and
+# each random seed alike: any second stressfs pass against an
+# already-exercised FFS V40 volume hangs the guest with no report
+# (ci/m5/build-ffs-v40-hdf.sh's header comment has the detail; still
+# unexplained, retested 2026-12-11). FFS V47 runs all its passes on the
+# one personal HDF, which has not shown the problem.
 #
 # "a handful of fixed seeds plus a nightly random one" (the plan's own
 # wording): SEED=1,2,3 here are the fixed seeds; the nightly random one

@@ -206,11 +206,13 @@ static void report_file_close(void)
 /* ------------------------------------------------------------------ */
 
 /* Deletes every entry currently under `dirpath` (one level: files
- * directly, sub-directories after first emptying them) -- best
- * effort, errors ignored (an entry that fails to delete here is not
- * this function's problem to diagnose; the caller's own packets will
- * surface a real problem soon enough if the volume itself is at
- * fault). */
+ * directly, sub-directories after first emptying them). Returns 1
+ * once `dirpath` is empty, 0 if it could not be read or an entry could
+ * not be deleted, with IoErr() left for the caller. Stopping at the
+ * first failure matters: the loop re-reads the directory's FIRST entry
+ * every time round, so an entry that cannot be deleted (still open
+ * from an earlier run in the same boot session, delete protected, ...)
+ * would otherwise be retried for ever. */
 /* Deletes entries ONE AT A TIME (re-locking and re-scanning from the
  * start after each deletion) rather than snapshotting the whole
  * listing into a stack array first. Found necessary the hard way
@@ -229,7 +231,7 @@ static void report_file_close(void)
  * and recursion is bounded to depth 2 regardless of entry count
  * (random_model.h's MAX_DEPTH-1 decision: a directory's children are
  * never themselves directories with further children). */
-static void wipe_directory(const char *dirpath)
+static int wipe_directory(const char *dirpath)
 {
     for (;;) {
         BPTR lock;
@@ -237,21 +239,30 @@ static void wipe_directory(const char *dirpath)
         char name[STRESSFS_MODEL_NAME_LEN];
         int is_dir = 0;
         int found = 0;
+        LONG scan_err = 0;
 
         lock = Lock((CONST_STRPTR)dirpath, SHARED_LOCK);
         if (lock == 0) {
-            return;
+            return 0;
         }
-        if (Examine(lock, &fib) && ExNext(lock, &fib)) {
+        if (!Examine(lock, &fib)) {
+            scan_err = IoErr();
+        } else if (ExNext(lock, &fib)) {
             strncpy(name, (const char *)fib.fib_FileName, sizeof(name) - 1);
             name[sizeof(name) - 1] = '\0';
             is_dir = (fib.fib_DirEntryType > 0);
             found = 1;
+        } else if (IoErr() != ERROR_NO_MORE_ENTRIES) {
+            scan_err = IoErr();
         }
         UnLock(lock);
 
+        if (scan_err != 0) {
+            SetIoErr(scan_err); /* UnLock() may have reset it */
+            return 0;
+        }
         if (!found) {
-            return; /* directory is empty */
+            return 1; /* directory is empty */
         }
 
         {
@@ -263,11 +274,26 @@ static void wipe_directory(const char *dirpath)
             strncat(child, dirpath, sizeof(child) - 1);
             strncat(child, "/", sizeof(child) - strlen(child) - 1);
             strncat(child, name, sizeof(child) - strlen(child) - 1);
-            if (is_dir) {
-                wipe_directory(child);
+            if (is_dir && !wipe_directory(child)) {
+                return 0;
             }
-            DeleteFile((CONST_STRPTR)child);
+            if (!DeleteFile((CONST_STRPTR)child)) {
+                return 0;
+            }
         }
+    }
+}
+
+/* The run can end with the last OPEN/CREATE's file still open. Close
+ * it before the process exits, torn down or not: nothing else will,
+ * and until the next reboot the leaked handle keeps the file from
+ * being deleted -- by fixture_teardown() or by the next run's
+ * wipe_directory(). */
+static void close_real_fh(void)
+{
+    if (g_real_fh != 0) {
+        Close(g_real_fh);
+        g_real_fh = 0;
     }
 }
 
@@ -323,7 +349,20 @@ static int fixture_setup(void)
          * name. Wiping here, once, up front, is the fix, and is a
          * test-fixture hygiene concern, not a finding about the
          * handler under test. */
-        wipe_directory(path);
+        if (!wipe_directory(path)) {
+            LONG wipe_err = IoErr();
+            /* static: keeps this frame small, it is live across
+             * wipe_directory()'s recursion (see that function's stack
+             * comment). */
+            static char hdr[320];
+            snprintf(hdr, sizeof(hdr),
+                     "stressfs random: could not empty the leftover fixture directory \"%s\" "
+                     "(IoErr=%ld); delete it by hand, after a reboot if a file in it is "
+                     "still open", path, (long)wipe_err);
+            UnLock(lock);
+            report_note(hdr);
+            return 0;
+        }
     }
     UnLock(lock);
     return 1;
@@ -338,6 +377,8 @@ static void fixture_teardown(void)
 {
     int i;
     char path[200];
+
+    close_real_fh();
 
     for (i = 0; i < g_model.n_slots; i++) {
         if (g_model.nodes[i].in_use && g_model.nodes[i].type == STRESSFS_NODE_FILE) {
@@ -906,6 +947,10 @@ int stressfs_random_run(const char *volume, const char *tier, long seed,
     if (!diverged_overall) {
         fixture_teardown();
     } else {
+        close_real_fh();
+        /* Same reason as fixture_teardown()'s flush: what was left for
+         * inspection must reach the disk before the process returns. */
+        stressfs_flush_volume(g_volume);
         report_note("stressfs random: fixture left in place (not torn down) after a divergence, "
                      "for inspection -- same discipline as the conform engine's abort path.");
     }

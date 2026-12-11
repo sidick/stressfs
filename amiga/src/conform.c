@@ -800,10 +800,19 @@ static const stressfs_test_entry_t g_table[] = {
                 0, STRESSFS_ORACLE_INDEPENDENT, run_seek_current, 0, 0),
     ENTRY_EXACT("seek-end", "ACTION_SEEK (OFFSET_END)", "packet-documentation.md#ACTION_SEEK",
                 0, STRESSFS_ORACLE_INDEPENDENT, run_seek_end, 0, 0),
-    ENTRY_EXACT("set-file-size-grow", "ACTION_SET_FILE_SIZE (grow)", "packet-documentation.md#ACTION_SET_FILE_SIZE",
-                36, STRESSFS_ORACLE_INDEPENDENT, run_set_file_size_grow, DOSTRUE, 0),
-    ENTRY_EXACT("set-file-size-truncate", "ACTION_SET_FILE_SIZE (truncate)", "packet-documentation.md#ACTION_SET_FILE_SIZE",
-                36, STRESSFS_ORACLE_INDEPENDENT, run_set_file_size_truncate, DOSTRUE, 0),
+    /* dp_Res1 is the NEW FILE SIZE, not DOSTRUE: the SetFileSize()
+     * autodoc's RESULT is "newsize - position of new end-of-file or -1
+     * for error", and dos.library hands the packet's dp_Res1 straight
+     * back as that result. The manual's packet table says "Boolean
+     * result code" instead, which this table followed until FFS V40,
+     * FFS V47, PFS3 and Phoenix were all seen returning the size (and a
+     * pfs3aio developer pointed at the autodoc). The fixture is 15
+     * bytes here: +5 from the end is 20, then 5 from the beginning is
+     * 5. */
+    ENTRY_EXACT("set-file-size-grow", "ACTION_SET_FILE_SIZE (grow)", "files.md#SetFileSize",
+                36, STRESSFS_ORACLE_INDEPENDENT, run_set_file_size_grow, 20, 0),
+    ENTRY_EXACT("set-file-size-truncate", "ACTION_SET_FILE_SIZE (truncate)", "files.md#SetFileSize",
+                36, STRESSFS_ORACLE_INDEPENDENT, run_set_file_size_truncate, 5, 0),
     ENTRY_EXACT("end-close-output", "ACTION_END (close out.txt)", "packet-documentation.md#ACTION_END",
                 0, STRESSFS_ORACLE_INDEPENDENT, run_end_close_output, DOSTRUE, 0),
     ENTRY_EXACT("wrapper-open-read-close", "dos.library wrapper twin: Open()/Read()/Close() of probe.txt",

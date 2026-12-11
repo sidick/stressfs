@@ -61,18 +61,6 @@ included, so a quirk-covered deviation shows up as the raw finding.
 
 **Behaviour.** The AmigaDOS Manual's packet chapter states an exclusive lock on the root directory is refused (docs/proposal.md lists "exclusive lock on the root refused" among the documented quirks to check explicitly). FFS 47.4 GRANTS it: the ACTION_LOCATE_OBJECT returns a real lock in dp_Res1 with dp_Res2 = 0. stressfs frees that lock again immediately -- see amiga/src/conform.c's run_locate_exclusive_root_refused(), which learned that the hard way -- so the rest of the run is unaffected. dp_Res1 is '*' because the value is a lock pointer and differs every run; dp_Res2 is pinned to 0 so that a genuine error return (which is what the manual describes) would NOT be covered by this entry.
 
-### `ffs-set-file-size-returns-size`
-
-| Field | Value |
-| --- | --- |
-| Handler | fs |
-| Version | version>=40 |
-| Test / packet | `set-file-size-grow`, `set-file-size-truncate` |
-| Confidence | `confirmed` |
-| What stressfs does | `set-file-size-grow`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`); `set-file-size-truncate`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
-
-**Behaviour.** ACTION_SET_FILE_SIZE is documented to return DOSTRUE/DOSFALSE in dp_Res1; FFS 47.4 returns the file's NEW SIZE there instead (20 after growing stressfs's 15-byte fixture by 5, 5 after truncating it to 5), with dp_Res2 = 0. This is the proposal's "ACTION_SET_FILE_SIZE return-value" quirk. dp_Res1 is '*' because the value is a file size that depends on the fixture; dp_Res2 pinned to 0 keeps a real failure (nonzero dp_Res2) out of this entry's scope. Note the dos.library wrapper hides this: SetFileSize() reports success either way, which is exactly the proposal's reason for testing packets and wrappers as twins.
-
 ### `ffs-v40-is-filesystem-res2-garbage`
 
 | Field | Value |
@@ -112,19 +100,6 @@ included, so a quirk-covered deviation shows up as the raw finding.
 
 **Behaviour.** Same finding as ffs-exclusive-root-lock-granted above, reproduced directly against FFS V40: an exclusive ACTION_LOCATE_OBJECT on the root grants a real lock (dp_Res2 = 0) instead of being refused.
 
-### `ffs-v40-set-file-size-returns-size`
-
-| Field | Value |
-| --- | --- |
-| Handler | (any handler) |
-| Version | dos>=40 |
-| Other match conditions | `dostype=DOS1` |
-| Test / packet | `set-file-size-grow`, `set-file-size-truncate` |
-| Confidence | `confirmed` |
-| What stressfs does | `set-file-size-grow`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`); `set-file-size-truncate`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
-
-**Behaviour.** Same finding as ffs-set-file-size-returns-size above, reproduced directly against FFS V40: ACTION_SET_FILE_SIZE returns the new file size in dp_Res1 (20 after growing the 15-byte fixture by 5, 5 after truncating it back) rather than DOSTRUE/DOSFALSE.
-
 ### `ffs-v40-end-close-returns-32`
 
 | Field | Value |
@@ -137,18 +112,6 @@ included, so a quirk-covered deviation shows up as the raw finding.
 | What stressfs does | `end-close-output`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`); `end-close-input`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
 
 **Behaviour.** NEW finding, not present against FFS 47.4: ACTION_END (the packet dos.library's Close() sends) is documented to return DOSTRUE/DOSFALSE in dp_Res1; FFS V40 instead returns 32 there, with dp_Res2 = 0, both for a file opened for output (ACTION_FINDOUTPUT) and one opened for input (ACTION_FINDINPUT). 32 is neither DOSTRUE (-1) nor a documented AmigaDOS error code, and it is not simply the fixture's byte count (the output fixture is 15 bytes, later grown to 20 and truncated to 5 by the SET_FILE_SIZE tests above; the input fixture, probe.txt, is a separate small file) -- it does not correlate with the ACTION_END packet number either (32 is not ACTION_END's own `dp_Type`). stressfs has not determined what 32 actually encodes; it is recorded here as observed fact, not explained. dos.library's Close() (RKRM "Input and Output") reports success based on this same dp_Res1 the same way it treats every other packet's DOSTRUE, so a close() caller relying on the wrapper sees ordinary success either way -- again the packet/wrapper-twin split the proposal calls for is what surfaces this at all. dp_Res1 is pinned to '*' (the value is a fixed constant here, 32, but pinning it narrowly risks the entry going stale if a different fixture size ever changes whatever 32 actually represents); dp_Res2 pinned to 0 keeps a real failure out of this entry's scope.
-
-### `phoenix-set-file-size-returns-size`
-
-| Field | Value |
-| --- | --- |
-| Handler | PhoenixFileSystem |
-| Version | (any version) |
-| Test / packet | `set-file-size-grow`, `set-file-size-truncate` |
-| Confidence | `confirmed` |
-| What stressfs does | `set-file-size-grow`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`); `set-file-size-truncate`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
-
-**Behaviour.** ACTION_SET_FILE_SIZE is documented to return DOSTRUE/DOSFALSE in dp_Res1; Phoenix returns the file's NEW SIZE there instead (the same choice FFS makes, confirmed deliberate here too: argued at length in unnamed-fs's handler/src/fswrite.h doc comment on phx_fswrite_set_file_size(), and independently confirmed against real AmigaOS 3.2 via ci/copperline-handler-test.sh's own probe, which calls the real SetFileSize(fh, 0, OFFSET_BEGINNING) and observes the new-size return). dp_Res1 is '*' for the same reason the FFS entry's is: the value is a file size that depends on the fixture; dp_Res2 pinned to 0 keeps a real failure out of this entry's scope.
 
 ### `phoenix-exclusive-root-lock-granted`
 
@@ -185,18 +148,6 @@ included, so a quirk-covered deviation shows up as the raw finding.
 | What stressfs does | `locate-exclusive-root`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
 
 **Behaviour.** Same finding as ffs-exclusive-root-lock-granted: an exclusive ACTION_LOCATE_OBJECT on the root grants a real lock (dp_Res2 = 0) instead of being refused.
-
-### `pfs3-set-file-size-returns-size`
-
-| Field | Value |
-| --- | --- |
-| Handler | Professional-File-System-III |
-| Version | (any version) |
-| Test / packet | `set-file-size-grow`, `set-file-size-truncate` |
-| Confidence | `confirmed` |
-| What stressfs does | `set-file-size-grow`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`); `set-file-size-truncate`: reported as `deviation` only when the handler returns dp_Res1=any, dp_Res2=0 (any other failure stays a `fail`) |
-
-**Behaviour.** Same finding as ffs-set-file-size-returns-size: ACTION_SET_FILE_SIZE returns the new file size in dp_Res1 (20 after growing the 15-byte fixture by 5, 5 after truncating it back) rather than DOSTRUE.
 
 ### `pfs3-same-lock-returns-1`
 

@@ -62,14 +62,16 @@
 # entries included, so a covered deviation shows up as the raw finding.
 
 # --- reproduced by stressfs against FFS 47.4 under Copperline ------------
-# All four entries below were reproduced on 2026-10-22 with
+# The three entries below were reproduced on 2026-10-22 with
 # ci/copperline-m3.sh (headless, scripted `--run`/`--exit-on-return`;
 # A1200 profile, Kickstart 47.x, an FFS "DOS\7" partition on an IDE
 # hardfile), handler "$VER: fs 47.4 (16.6.2020)", dos.library 47. They
 # are the raw `fail` lines M1/M2's own report against that handler
-# produced; three of the four are on the proposal's "Documented quirks
-# checked explicitly" list, which is what makes them worth seeding
-# first.
+# produced. A fourth, ffs-set-file-size-returns-size, was removed on
+# 2026-12-11 together with its FFS V40, Phoenix and PFS3 twins: the
+# conform table now expects ACTION_SET_FILE_SIZE to return the new file
+# size, as the SetFileSize() autodoc says, so it is no longer a
+# deviation (see the comment on those entries in amiga/src/conform.c).
 
 quirk   ffs-is-filesystem-res2-garbage
 match   name=fs version>=40
@@ -119,22 +121,6 @@ because The AmigaDOS Manual's packet chapter states an exclusive lock on
 action  expect-deviation locate-exclusive-root */0
 status  confirmed
 
-quirk   ffs-set-file-size-returns-size
-match   name=fs version>=40
-because ACTION_SET_FILE_SIZE is documented to return DOSTRUE/DOSFALSE in
-        dp_Res1; FFS 47.4 returns the file's NEW SIZE there instead (20
-        after growing stressfs's 15-byte fixture by 5, 5 after
-        truncating it to 5), with dp_Res2 = 0. This is the proposal's
-        "ACTION_SET_FILE_SIZE return-value" quirk. dp_Res1 is '*'
-        because the value is a file size that depends on the fixture;
-        dp_Res2 pinned to 0 keeps a real failure (nonzero dp_Res2) out
-        of this entry's scope. Note the dos.library wrapper hides this:
-        SetFileSize() reports success either way, which is exactly the
-        proposal's reason for testing packets and wrappers as twins.
-action  expect-deviation set-file-size-grow */0
-action  expect-deviation set-file-size-truncate */0
-status  confirmed
-
 # --- reproduced by stressfs against FFS V40 under Copperline --------------
 # M5 (docs/implementation-plan.md section 3's M5 entry). FFS V40 runs
 # ROM-resident on an A3000/A4000-profile Kickstart 3.1 ROM (FastFileSystem
@@ -145,7 +131,7 @@ status  confirmed
 # below flagged back at M3. M5 added the `dostype=` match key (see
 # amiga/include/stressfs/quirks.h) to close it: DosType comes from the
 # mount-time DosEnvec, available regardless of whether a "$VER:" string
-# exists. All five entries below were reproduced on 2026-10-22 with
+# exists. All four entries below were reproduced on 2026-10-22 with
 # ci/copperline-m5.sh (headless, scripted `--run`/`--exit-on-return`; A3000
 # profile + `[scsi] controller = "a3000"` -- this ROM's scsi.device
 # cannot drive Copperline's Gayle `[ide]` emulation, see
@@ -154,8 +140,8 @@ status  confirmed
 # needed since Copperline's `--run` stages its own boot volume),
 # Kickstart 3.1 (40.68), dos.library 40, no "$VER:" string available
 # (handler identified only by DosType + dos.library version). The first
-# four are the SAME behaviours already confirmed against FFS 47.4 above,
-# reproduced again on the older ROM-resident handler; the fifth
+# three are the SAME behaviours already confirmed against FFS 47.4 above,
+# reproduced again on the older ROM-resident handler; the fourth
 # (ACTION_END) is a genuinely new finding not present on FFS 47.4.
 
 quirk   ffs-v40-is-filesystem-res2-garbage
@@ -182,16 +168,6 @@ because Same finding as ffs-exclusive-root-lock-granted above, reproduced
         the root grants a real lock (dp_Res2 = 0) instead of being
         refused.
 action  expect-deviation locate-exclusive-root */0
-status  confirmed
-
-quirk   ffs-v40-set-file-size-returns-size
-match   dostype=DOS1 dos>=40
-because Same finding as ffs-set-file-size-returns-size above, reproduced
-        directly against FFS V40: ACTION_SET_FILE_SIZE returns the new
-        file size in dp_Res1 (20 after growing the 15-byte fixture by
-        5, 5 after truncating it back) rather than DOSTRUE/DOSFALSE.
-action  expect-deviation set-file-size-grow */0
-action  expect-deviation set-file-size-truncate */0
 status  confirmed
 
 quirk   ffs-v40-end-close-returns-32
@@ -309,33 +285,15 @@ action  skip pfs3-placeholder-never-matches
 status  suspected
 
 # --- reproduced by stressfs against Phoenix (unnamed-fs) under Copperline -
-# Both entries below were reproduced on 2026-11-04 with
+# The entry below was reproduced on 2026-11-04 with
 # ci/copperline-stressfs-test.sh in the sibling unnamed-fs repo (headless,
 # real AmigaOS 3.2 + Kickstart timing, a fresh phx-mkfs'd Phoenix volume),
-# handler "$VER: PhoenixFileSystem 0.1 (22.10.2026)". Both are on the
-# proposal's "Documented quirks checked explicitly" list and are the SAME
-# two behaviours already confirmed against FFS above -- Phoenix shares
-# them, for its own, independently-argued reasons (see unnamed-fs's
-# handler/src/fswrite.h's own doc comments on phx_fswrite_set_file_size()
-# and the ACTION_LOCATE_OBJECT exclusive-root handling), not by copying
-# FFS's implementation.
-
-quirk   phoenix-set-file-size-returns-size
-match   name=PhoenixFileSystem
-because ACTION_SET_FILE_SIZE is documented to return DOSTRUE/DOSFALSE in
-        dp_Res1; Phoenix returns the file's NEW SIZE there instead (the
-        same choice FFS makes, confirmed deliberate here too: argued at
-        length in unnamed-fs's handler/src/fswrite.h doc comment on
-        phx_fswrite_set_file_size(), and independently confirmed against
-        real AmigaOS 3.2 via ci/copperline-handler-test.sh's own probe,
-        which calls the real SetFileSize(fh, 0, OFFSET_BEGINNING) and
-        observes the new-size return). dp_Res1 is '*' for the same
-        reason the FFS entry's is: the value is a file size that depends
-        on the fixture; dp_Res2 pinned to 0 keeps a real failure out of
-        this entry's scope.
-action  expect-deviation set-file-size-grow */0
-action  expect-deviation set-file-size-truncate */0
-status  confirmed
+# handler "$VER: PhoenixFileSystem 0.1 (22.10.2026)". It is on the
+# proposal's "Documented quirks checked explicitly" list and is the SAME
+# behaviour already confirmed against FFS above -- Phoenix shares it, for
+# its own, independently-argued reasons (see unnamed-fs's
+# ACTION_LOCATE_OBJECT exclusive-root handling), not by copying FFS's
+# implementation.
 
 quirk   phoenix-exclusive-root-lock-granted
 match   name=PhoenixFileSystem
@@ -378,15 +336,6 @@ because Same finding as ffs-exclusive-root-lock-granted: an exclusive
         ACTION_LOCATE_OBJECT on the root grants a real lock (dp_Res2 = 0)
         instead of being refused.
 action  expect-deviation locate-exclusive-root */0
-status  confirmed
-
-quirk   pfs3-set-file-size-returns-size
-match   name=Professional-File-System-III
-because Same finding as ffs-set-file-size-returns-size: ACTION_SET_FILE_SIZE
-        returns the new file size in dp_Res1 (20 after growing the 15-byte
-        fixture by 5, 5 after truncating it back) rather than DOSTRUE.
-action  expect-deviation set-file-size-grow */0
-action  expect-deviation set-file-size-truncate */0
 status  confirmed
 
 quirk   pfs3-same-lock-returns-1

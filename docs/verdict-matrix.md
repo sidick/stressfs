@@ -94,8 +94,8 @@ that tier's report had no line for that test id (version-gated or report missing
 | `seek-end` | independent | pass | pass | pass | pass |
 | `selftest-negative-expectation` | model | fail | fail | fail | fail |
 | `selftest-version-gate` | model | unsupported | unsupported | unsupported | unsupported |
-| `set-file-size-grow` | independent | deviation (quirk: ffs-v40-set-file-size-returns-size) | deviation (quirk: ffs-set-file-size-returns-size) | deviation (quirk: pfs3-set-file-size-returns-size) | deviation (quirk: pfs3-set-file-size-returns-size) |
-| `set-file-size-truncate` | independent | deviation (quirk: ffs-v40-set-file-size-returns-size) | deviation (quirk: ffs-set-file-size-returns-size) | deviation (quirk: pfs3-set-file-size-returns-size) | deviation (quirk: pfs3-set-file-size-returns-size) |
+| `set-file-size-grow` | independent | pass | pass | pass | pass |
+| `set-file-size-truncate` | independent | pass | pass | pass | pass |
 | `wrapper-create-dir` | independent | pass | pass | pass | pass |
 | `wrapper-examine` | independent | pass | pass | pass | pass |
 | `wrapper-lock` | independent | pass | pass | pass | pass |
@@ -106,58 +106,13 @@ that tier's report had no line for that test id (version-gated or report missing
 ## Random campaigns (fixed seeds)
 
 | Tier | Seed | Ops requested | Steps reached | Outcome | Oracle |
-**Update (post-M5): the cross-handler-identical bug below is fixed.** See
-`amiga/include/stressfs/random_model.h`'s `pos_trusted` field and its header
-comment, and the matching comments in `stressfs_model_expect()`/
-`stressfs_model_apply()`'s READ and SEEK cases in `amiga/lib/random_model.c`.
-Root cause: a read into a SETSIZE-grown-but-never-WRITTEN region returns a
-byte count that is genuinely not portable (live testing found BOTH a full
-`size`-bounded read with garbage content, and a 0-byte read, depending on
-whether the file had ever actually been written to before) -- the model used
-to still ASSERT a `size`-bounded count there, which is what produced the
-identical-step, identical-shape false divergence on both independent
-handlers described below. The fix stops asserting the count in that case,
-and additionally tracks whether the model's own `open_pos` can still be
-trusted at all once that happens (it can't, until the next `Seek()`, whose
-target is always an absolute value re-expressed by the generator and so
-unconditionally resyncs real and model position) -- without that second
-part, the model kept asserting *later* SEEK/READ results computed from an
-`open_pos` that had quietly drifted from the real file pointer, producing a
-second-order cascade of the same underlying problem.
-
-Re-run live against both real handlers after the fix (`SEED=1,2,3`,
-`RANDOM OPS 2000`, same `~/kick32.a1200.rom`+`~/os_drive.hdf` for V47 and the
-`ci/m5/build-ffs-v40-hdf.sh`-built HDF under Kickstart 3.1/`[scsi]
-controller="a3000"` for V40 described above): every seed now runs 4-7x
-further before its first divergence (seed 1: 161 -> 235 steps on V47;
-seed 2: 100 -> 721 steps on V47; seed 3: 82 -> 333 steps on V47), and,
-critically, **the divergence point and shape no longer match across the two
-independent handlers** -- V40/seed 1 now diverges at step 64 (a content
-mismatch) while V47/seed 1 diverges at step 235 (a count mismatch), proving
-the fix eliminated the specific "two unrelated filesystems agree with each
-other and disagree with the model" signature that made this a harness bug
-rather than a handler finding. The new, later divergences each seed now
-hits are NOT re-investigated here -- they are a new, legitimately
-handler-specific-looking (not cross-handler-identical) open item for a
-future milestone, each with its own replayable report under
-`build-m68k/stressfs-random-report.json` from the run that found it, not
-yet committed as a quirks entry pending that follow-up investigation. This
-is the exercise behaving exactly as intended: real-handler testing at scale
-surfacing genuine findings faster than a portable-only model can keep up
-with, which is precisely what defers them to phase 2 rather than something
-to force-fix in M4/M5's own scope.
-
-Original (pre-fix) table and analysis, kept for the record:
-
-
-| Tier | Seed | Ops requested | Steps reached | Outcome | Oracle |
 | --- | --- | --- | --- | --- | --- |
 | ffs-v40 | 1 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 64 | diverged at step 64 (logged, replayable) | model |
-| ffs-v40 | 2 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 100 | diverged at step 100 (logged, replayable) | model |
-| ffs-v40 | 3 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 82 | diverged at step 82 (logged, replayable) | model |
-| ffs-v47 | 1 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 161 | diverged at step 161 (logged, replayable) | model |
-| ffs-v47 | 2 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 100 | diverged at step 100 (logged, replayable) | model |
-| ffs-v47 | 3 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 82 | diverged at step 82 (logged, replayable) | model |
+| ffs-v40 | 2 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 721 | diverged at step 721 (logged, replayable) | model |
+| ffs-v40 | 3 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 333 | diverged at step 333 (logged, replayable) | model |
+| ffs-v47 | 1 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 235 | diverged at step 235 (logged, replayable) | model |
+| ffs-v47 | 2 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 721 | diverged at step 721 (logged, replayable) | model |
+| ffs-v47 | 3 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 333 | diverged at step 333 (logged, replayable) | model |
 | pfs3-aio-19.2 | 1 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 2000 | model agreed through step 2000 | model |
 | pfs3-aio-19.2 | 2 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 2000 | model agreed through step 2000 | model |
 | pfs3-aio-19.2 | 3 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 2000 | model agreed through step 2000 | model |
@@ -165,39 +120,20 @@ Original (pre-fix) table and analysis, kept for the record:
 | pfs3-aio-26.0 | 2 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 2000 | model agreed through step 2000 | model |
 | pfs3-aio-26.0 | 3 | (see ci/copperline-m5.sh M5_RANDOM_OPS) | 2000 | model agreed through step 2000 | model |
 
-The two FFS tiers' rows are the original, pre-fix snapshot kept in `ci/m5/reports/`;
-the PFS3-AIO rows were produced after the random-model fix and run to the full
-2000 ops with no divergence on both handlers. About the FFS rows: every seed on
-every FFS tier diverged before reaching its requested op count. Two
-different divergence SHAPES appear, and they point in different directions:
-
-- Seed 1 (both tiers, step 64/161) is a CONTENT byte mismatch -- the kind of
-  real, handler-specific finding `stressfs random` exists to surface (see
-  `amiga/include/stressfs/random_model.h`'s own "FOUND WHILE PROVING M4 FOR
-  REAL" comment on the SETSIZE-grow-zone case this exact class of check was
-  already built to handle; this looks like the same category of finding,
-  not yet folded into that same handling).
-- Seeds 2 and 3 diverge at the IDENTICAL step, with the IDENTICAL
-  expected-vs-real shape (`expect_res1` nonzero, `real_res1=0 real_res2=0`),
-  on BOTH independent real handlers (FFS V40 and FFS V47 agree with each
-  other and disagree with the model). Two unrelated real filesystems
-  producing the exact same "wrong" answer at the exact same point in an
-  identical operation stream is strong evidence this is a bug in
-  `stressfs random`'s own model/generator (a READ length or position the
-  model computes that the real side cannot actually satisfy), not a
-  handler quirk -- so it is NOT recorded as a quirks entry (quirks are for
-  handler behaviour, not generator bugs) and NOT claimed as an FFS finding
-  here. **FIXED** -- see the update note above this table.
+A `diverged` row is where the handler and the model first disagreed; the run stops
+there and the report can be replayed. What each divergence in the stored reports turned
+out to be (so far: an FFS file-position behaviour after `SetFileSize()`, and one
+unexplained FFS V40 content mismatch) is analysed by hand in
+[ci/m5/ffs-random-findings.md](../ci/m5/ffs-random-findings.md), not here, because this
+page is regenerated from whatever reports it is given.
 
 ## Inconclusive verdicts
 
 Zero `inconclusive` verdicts across every stored report in `/Users/simond/src/stressfs/ci/m5/reports`.
-(A separate, harness-level hang -- a second `stressfs conform` pass against an
-already-exercised FFS V40 volume -- was observed and is NOT counted here because
-it never produced a report line at all; it is avoided operationally by
-`ci/copperline-m5.sh` always reformatting FFS V40 before each conform pass, and
-documented in `ci/m5/build-ffs-v40-hdf.sh`'s header comment and in the phase-1
-gate section below.)
+(A separate hang -- any second `stressfs` pass against an already-exercised FFS
+V40 volume -- is NOT counted here because it never produces a report line at all.
+It is avoided by `ci/copperline-m5.sh` reformatting FFS V40 before each pass, and
+described in the phase-1 gate section below.)
 
 ## Phase-1 gate
 
@@ -210,17 +146,25 @@ found and is now avoided by `ci/copperline-m5.sh` itself: a repeated
 (the outer script-level timeout catches it, producing no report at all, not a
 harness-emitted `inconclusive` line) -- reformatting FFS V40 before every pass
 avoids it, and every number in the tables above comes from a pass that ran
-against a freshly-reformatted volume.
+against a freshly-reformatted volume. The hang is still unexplained. It was retested
+after two harness fixes that could have caused it (the end-of-run flush, and
+`RANDOM` leaving its last file open while its start-up cleanup retried a failed
+delete for ever): one `random` pass on a fresh volume, then two more `random` and
+two `conform` passes on the same volume, all four of which still timed out with no
+output.
 
-**Findings produced:** FFS V40 and FFS V47 both diverge from the documented
-packet spec in the same four places (now confirmed quirks entries in
-`data/stressfs.quirks`, the "reproduced ... under Copperline" sections for
-each tier); one further finding (`ACTION_END` returning 32) is FFS-V40-specific
-and not present on FFS V47. `stressfs random`'s fixed-seed campaigns surfaced a
-likely bug IN THE HARNESS ITSELF (the model/generator, not a handler) -- see
-the "Random campaigns" section above -- which is exactly the class of result
-this exercise exists to catch before more of the harness gets built on top of
-it.
+**Findings produced:** FFS V40 and FFS V47 both diverge from the documented packet spec
+in the same three places (confirmed entries in `data/stressfs.quirks`); one further
+finding (`ACTION_END` returning 32) is FFS-V40-specific. `stressfs random` found that FFS
+moves the file position after a truncating `SetFileSize()`, and one unexplained content
+mismatch on FFS V40 -- see [ci/m5/ffs-random-findings.md](../ci/m5/ffs-random-findings.md).
+
+**Corrected expectation:** `ACTION_SET_FILE_SIZE` returning the new file size used to be
+listed here as a deviation of every handler. It is the documented behaviour: the
+`SetFileSize()` autodoc gives the result as the new size, or -1 for an error. The
+manual's packet table says "Boolean result code", which the conform table had followed.
+The two checks now expect the exact sizes and the quirks that excused them are gone.
+Reported by a pfs3aio developer, together with the `RANDOM` open-file bug above.
 
 **Met, with a caveat: all three handlers complete both subcommands.** PFS3-AIO now
 mounts, formats and runs under Copperline, for both the public 19.2 handler and the 26.0
@@ -230,16 +174,17 @@ verdicts and clean random runs. The caveat: which difference from the earlier "N
 present" setup (ROM, bootable flag, RDB size, handler version) was the cause has not been
 isolated.
 
-**PFS3-AIO findings:** against the documented packet spec PFS3 shares four of FFS's
-deviations (ACTION_NIL, exclusive root lock granted, ACTION_SET_FILE_SIZE returning the
-size) and has two of its own: ACTION_SAME_LOCK returns 1 by design, and a successful
-ACTION_RENAME_OBJECT leaves a stale dp_Res2. All five are declared as \`pfs3-*\` entries in
-\`data/stressfs.quirks\`. The 26.0 beta also exposed a harness bug (teardown's deletes were
+**PFS3-AIO findings:** against the documented packet spec PFS3 shares two of FFS's
+deviations (ACTION_NIL, exclusive root lock granted) and has two of its own:
+ACTION_SAME_LOCK returns 1 by design, and a successful ACTION_RENAME_OBJECT leaves a
+stale dp_Res2. All four are declared as `pfs3-*` entries in
+`data/stressfs.quirks`. The 26.0 beta also exposed a harness bug (teardown's deletes were
 lost because the handler commits lazily and the emulator exits at once), fixed by flushing
 the volume at the end of each run.
 
 **Recommendation:** proceed to phase 2. Three independent handler builds ran the full
-phase-1 harness, every divergence found was either a genuine, now-documented handler quirk
-or a clearly-isolated harness defect, and the zero-harness-inconclusive bar held
-throughout. One bounded item remains: isolate why the earlier PFS3 setup failed, so the
-recipe is known to be the minimum, not merely a working one.
+phase-1 harness and the zero-harness-inconclusive bar held throughout. Open items carried
+forward, none of which blocks it: why the earlier PFS3 setup failed; the hang on a reused
+FFS V40 volume; and the FFS random divergences in
+[ci/m5/ffs-random-findings.md](../ci/m5/ffs-random-findings.md), one of which is
+unexplained and the rest of which need phase 2's model quirks to be declared.

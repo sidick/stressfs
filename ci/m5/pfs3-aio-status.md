@@ -31,15 +31,17 @@ with the ROM, would settle it.
 | | 19.2 (public) | 26.0 beta |
 | --- | --- | --- |
 | `random` seeds 1-3, 2000 ops each | all pass | all pass |
-| `conform`, with the PFS3 quirks applied | 34 pass, 1 fail (engine self-test) | same |
+| `conform`, with the PFS3 quirks applied | 36 pass, 4 declared deviations, 1 fail (engine self-test) | same |
 | `conform` twice in a row on one volume | clean | clean (needs the end-of-run flush below) |
 
-Without quirks, conform showed 6 failures besides the self-test on both handlers, identical
-line for line. All six are triaged:
+Without quirks, conform first showed 6 failures besides the self-test on both handlers,
+identical line for line. Two of them were stressfs's mistake: `ACTION_SET_FILE_SIZE` (grow
+and truncate) returns the new size in res1, which is what the `SetFileSize()` autodoc
+documents. The checks now expect the size, on the advice of a pfs3aio developer. The other
+four are triaged:
 
 - **Shared with FFS (declared in `data/stressfs.quirks` for PFS3 too):** `ACTION_NIL` returns
-  209; an exclusive lock on the root is granted; `ACTION_SET_FILE_SIZE` returns the new size
-  in res1 (grow and truncate). The quirks only matched FFS and Phoenix before.
+  209; an exclusive lock on the root is granted.
 - **PFS3-specific:** `ACTION_SAME_LOCK` returns 1 for the same lock and 0 for the same
   volume (`dd_SameLock` in the pfs3aio source, deliberately, with a comment). FFS returns
   DOSTRUE. Whether dos.library's `SameLock()` still answers correctly on PFS3 is untested.

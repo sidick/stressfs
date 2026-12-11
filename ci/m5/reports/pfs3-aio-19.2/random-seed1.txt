@@ -1,7 +1,7 @@
 stressfs run identity: harness=0.1.0-m4 handler="(model-only; see run below for operation kinds exercised)" ((not identified by `random`; see `conform` for handler identity)) tier=pfs3-aio seed=1 dos_version=0
 stressfs run identity: geometry unavailable
 stressfs run identity: dosenvec unavailable
-stressfs random: working set estimate 167964 bytes (AvailMem reports 9717256 free)
+stressfs random: working set estimate 167964 bytes (AvailMem reports 9730624 free)
 pass         step=1      op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=3ed8VhU1fv
 pass         step=2      op=mkdir    real=(1,0) expect=(1,*)  mkdir parent=-1 name=tplwDX
 pass         step=3      op=exnext   real=(1,0) expect=(1,*)  exnext dir=-1
